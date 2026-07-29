@@ -285,6 +285,18 @@ async def _run_optimization_pipeline(
             logger.error(f'[{request_id}] Internal Processing Error: {e}', exc_info=True)
             raise HTTPException(status_code=500, detail=f"Failed to process the document: {str(e)}")
 
+@app.get('/')
+async def root():
+    """Root endpoint — confirms the API is live"""
+    return {
+        "status": "online",
+        "service": "Aura AI Resume Analysis Engine",
+        "version": "4.0",
+        "docs": "/docs",
+        "health": "/api/health"
+    }
+
+
 @app.get('/api/health')
 async def health_check():
     """Health check endpoint for monitoring and deployment orchestration"""
