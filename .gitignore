@@ -1,118 +1,22 @@
-# Environment
-.env
-.env.*
-!.env.example
-!.env.example.frontend
-!.env.example.backend
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.pyo
-*.pyd
-*.pyc
-*.pyo*
-*.pyd
-.env
-.venv/
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-.env.example
-
-# Node
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Misc
-.env.example
-.env.example.frontend
-.env.example.backend
-.env
-.env.*
-!.env.example
-!.env.example.frontend
-!.env.example.backend
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.pyo
-*.pyd
-*.pyc
-*.pyo*
-*.pyd
-.env
-.venv/
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-.env.example
-
-# Node
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Misc
-.env.example
-.env.example.frontend
-.env.example.backend
+# ─── Environment Variables ───────────────────────────────────────
 .env
 .env.local
 .env.*.local
 !.env.example
 
-# Node
-node_modules/
-dist/
-dist-ssr/
-build/
-.npm/
-
-# Python
+# ─── Python ──────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
+*.pyo
+*.pyd
+*.pyc
 .venv/
 venv/
 env/
+ENV/
+env.bak/
+venv.bak/
 pip-wheel-metadata/
 .pytest_cache/
 .mypy_cache/
@@ -120,7 +24,33 @@ pip-wheel-metadata/
 .coverage
 htmlcov/
 
-# Runtime output
+# ─── Node / Frontend ─────────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+build/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# ─── OS ──────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Editor ──────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sixth/
+
+# ─── Runtime Output ──────────────────────────────────────────────
 *.log
 logs/
 tmp/
@@ -129,14 +59,6 @@ uploads/
 chroma/
 chromadb/
 
-# Local app overrides
+# ─── Local App Overrides ─────────────────────────────────────────
 backend/resume_profile_overrides.json
-
-# Local assistant/editor state
-.sixth/
-.vscode/
-.idea/
-
-# OS generated files
-.DS_Store
-Thumbs.db
+backend/sample_resume.pdf

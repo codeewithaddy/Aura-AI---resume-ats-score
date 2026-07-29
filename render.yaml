@@ -1,4 +1,5 @@
 services:
+  # ─── Backend: FastAPI on Render Web Service ───────────────────────
   - type: web
     name: aura-api
     runtime: python
@@ -13,5 +14,25 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-2.0-flash
+      - key: GEMINI_EMBED_MODEL
+        value: models/text-embedding-004
       - key: CORS_ORIGINS
         sync: false
+
+  # ─── Frontend: React/Vite as Render Static Site ──────────────────
+  - type: web
+    name: aura-frontend
+    runtime: static
+    rootDir: frontend
+    plan: free
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_REQUEST_TIMEOUT
+        value: "1800000"
