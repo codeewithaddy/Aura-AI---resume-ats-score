@@ -15,8 +15,6 @@ from pydantic import BaseModel
 from parser import extract_text_from_file
 from scorer import rank_resumes
 from extractor import enrich_resume_data
-from llm_analysis import generate_rag_insight, generate_optimized_resume
-from resume_pdf import pdf_download_filename, render_resume_pdf
 
 # Configure robust logging for debugability and monitoring
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -53,13 +51,6 @@ PROCESSING_STEPS = [
     {"key": "extract_text", "label": "Extract resume text"},
     {"key": "enrich_resume", "label": "Structure resume data"},
     {"key": "score_resume", "label": "Score ATS match"},
-    {"key": "rag_chunk", "label": "Chunk resume for RAG"},
-    {"key": "rag_jd_embedding", "label": "Embed job description"},
-    {"key": "rag_resume_embeddings", "label": "Embed resume chunks"},
-    {"key": "rag_rank", "label": "Rank relevant evidence"},
-    {"key": "llm_insight", "label": "Run recruiter LLM"},
-    {"key": "llm_parse", "label": "Parse AI insight"},
-    {"key": "draft_resume", "label": "Generate optimized draft"},
     {"key": "package_report", "label": "Package final report"},
 ]
 STEP_LABELS = {step["key"]: step["label"] for step in PROCESSING_STEPS}
@@ -200,85 +191,11 @@ async def _run_optimization_pipeline(
                 await emit("score_resume", "error", "Scoring failed.", {"error": str(e)})
                 raise HTTPException(status_code=500, detail='Error ranking resume against Job Description.')
 
-            try:
-                insight_response = await generate_rag_insight(job_description, extracted_text, progress=emit)
-                if isinstance(insight_response, dict):
-                    result_data['ai_insight'] = insight_response.get('analysis', {})
-                    result_data['recruiter_verdict'] = insight_response.get('recruiter_verdict')
-                    result_data['weighted_score'] = insight_response.get('weighted_score')
-                    result_data['confidence_score'] = insight_response.get('confidence_score')
-                    result_data['seniority_inference'] = insight_response.get('seniority_inference')
-                    result_data['pipeline_warnings'] = insight_response.get('pipeline_warnings', [])
-                else:
-                    logger.error(f"[{request_id}] Unexpected insight response type: {type(insight_response)}")
-                    result_data['ai_insight'] = {'summary': 'Analysis complete.'}
-                    result_data['pipeline_warnings'] = ['Unexpected LLM response shape; fallback summary was used.']
-                    await emit("llm_parse", "warning", "Unexpected LLM response shape; fallback summary was used.")
-            except Exception as e:
-                logger.error(f"[{request_id}] LLM Insight Generation Failed: {e}", exc_info=True)
-                await emit(
-                    "llm_insight",
-                    "warning",
-                    "LLM insight generation failed; continuing with deterministic scoring output.",
-                    {"error": str(e)},
-                )
-                result_data['ai_insight'] = {
-                    'summary': 'Analysis complete. Refer to the score breakdown and recommendations above for resume improvement guidance.',
-                    'missing_skills': [],
-                    'suggestions': [],
-                    'breakdown': [],
-                    'resume_signals': [],
-                    'rewrite_strategy': []
-                }
-                result_data['recruiter_verdict'] = None
-                result_data['weighted_score'] = None
-                result_data['confidence_score'] = None
-                result_data['seniority_inference'] = None
-                result_data['pipeline_warnings'] = [f"LLM insight generation failed: {str(e)}"]
-
-            await emit("draft_resume", "active", "Creating the fact-preserving optimized draft.")
-            try:
-                result_data['optimized_resume'] = generate_optimized_resume(
-                    job_description,
-                    extracted_text,
-                    result_data
-                )
-                draft_status = "done" if result_data['optimized_resume'].get("can_generate") else "warning"
-                draft_detail = (
-                    "Optimized resume draft generated."
-                    if result_data['optimized_resume'].get("can_generate")
-                    else "Draft generation was gated by the evidence policy."
-                )
-                await emit(
-                    "draft_resume",
-                    draft_status,
-                    draft_detail,
-                    {"can_generate": result_data['optimized_resume'].get("can_generate", False)},
-                )
-            except Exception as e:
-                logger.error(f"Optimized Resume Generation Failed: {e}", exc_info=True)
-                result_data['optimized_resume'] = {
-                    'can_generate': False,
-                    'reason': 'Could not build a fact-preserving resume draft.',
-                    'draft': '',
-                    'format': 'text',
-                    'integrity_rules': ['No new claims were generated.'],
-                    'blocked_missing_terms': []
-                }
-                await emit("draft_resume", "warning", "Optimized resume draft generation failed.", {"error": str(e)})
-
             await emit("package_report", "active", "Preparing the final response payload.")
-            result_data.setdefault('recruiter_verdict', None)
-            result_data.setdefault('weighted_score', None)
-            result_data.setdefault('confidence_score', None)
-            result_data.setdefault('seniority_inference', None)
-            result_data.setdefault('ai_insight', {})
             result_data.setdefault('ats_signals', {})
             result_data.setdefault('score_breakdown', [])
-            result_data.setdefault('pipeline_warnings', [])
-            result_data['original_resume_text'] = extracted_text
+            result_data.setdefault('aggressive_feedback', [])
             result_data['request_id'] = request_id
-
             await emit("package_report", "done", "Report payload ready.")
             result_data['processing_trace'] = trace.copy()
 

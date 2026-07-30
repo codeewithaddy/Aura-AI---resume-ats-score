@@ -576,39 +576,7 @@ function TwoCol({ left, right }) {
   );
 }
 
-function AISummary({ result, warnings }) {
-  const warningRows = asArray(warnings).filter(Boolean);
-  return (
-    <Card>
-      <SectionLabel title="AI summary" icon={
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-          <path d="M8 2C5.24 2 3 4.24 3 7c0 1.5.66 2.85 1.7 3.78L5 14h6l.3-3.22A4.98 4.98 0 0013 7c0-2.76-2.24-5-5-5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d="M6 9h4M7 11h2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-        </svg>
-      } />
-      {warningRows.length > 0 && (
-        <div style={{
-          background: T.amberLt,
-          border: `0.5px solid ${T.amberMd}`,
-          borderRadius: 10,
-          padding: '10px 12px',
-          marginBottom: 12,
-          display: 'grid',
-          gap: 6,
-        }}>
-          {warningRows.map((warning, index) => (
-            <div key={index} style={{ fontSize: 12, color: '#633806', lineHeight: 1.55 }}>
-              {warning}
-            </div>
-          ))}
-        </div>
-      )}
-      <p style={{ fontSize: 13, lineHeight: 1.75, color: T.text2, margin: 0 }}>
-        {result.ai_insight?.summary || 'Analysis complete.'}
-      </p>
-    </Card>
-  );
-}
+// AISummary removed — Gemini AI dependency removed
 
 function MatchedKeywords({ matched }) {
   return (
@@ -1669,8 +1637,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [progressSteps, setProgressSteps] = useState(() => buildProgressSteps());
   const [err, setErr] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
 
   const analyse = async () => {
     setErr(''); setResult(null); setLoading(true); setProgressSteps(buildProgressSteps());
@@ -1707,62 +1674,12 @@ export default function App() {
     }
   };
 
-  const download = async () => {
-    const optimizedResume = result?.optimized_resume;
-    const draft = optimizedResume?.draft;
-    if (!draft) return;
 
-    setDownloadingPdf(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/resume/pdf`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ optimized_resume: optimizedResume }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'PDF download failed.');
-      }
-
-      const blob = await res.blob();
-      const fileName =
-        filenameFromDisposition(res.headers.get('Content-Disposition')) ||
-        optimizedResume.download_pdf_filename ||
-        'optimized_resume.pdf';
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setErr(e.message || 'PDF download failed.');
-    } finally {
-      setDownloadingPdf(false);
-    }
-  };
-
-  const copy = async () => {
-    const draft = result?.optimized_resume?.draft;
-    if (!draft) return;
-    await navigator.clipboard.writeText(draft).catch(() => { });
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const matched = asArray(result?.ats_signals?.matched_terms);
   const missing = asArray(result?.ats_signals?.critical_missing_terms || result?.ats_signals?.missing_terms);
   const evidence = [...asArray(result?.ats_signals?.exact_evidence), ...asArray(result?.ats_signals?.retrieved_evidence)].filter(evidenceText);
   const breakdown = asArray(result?.score_breakdown);
-  const llm = asArray(result?.ai_insight?.breakdown);
-  const originalResumeText = result?.original_resume_text || result?.text || '';
-  const optimizedDraft = result?.optimized_resume?.draft || '';
-  // Add recruiter verdict fields at top level for easy access
-  const recruiterVerdict = result?.recruiter_verdict;
-  const weightedScore = result?.weighted_score;
-  const confidenceScore = result?.confidence_score;
-  const seniorityInference = result?.seniority_inference;
 
   return (
     <div style={{ minHeight: '100vh', background: '#F7F6F2', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -1822,18 +1739,9 @@ export default function App() {
             <>
               <ScoreHero result={result} />
               <ScoreBreakdown breakdown={breakdown} />
-              <TwoCol left={<AISummary result={result} warnings={result.pipeline_warnings} />} right={<MatchedKeywords matched={matched} />} />
-              <TwoCol left={<MissingKeywords missing={missing} />} right={<ResumeEvidence evidence={evidence} />} />
+              <TwoCol left={<MatchedKeywords matched={matched} />} right={<MissingKeywords missing={missing} />} />
+              <ResumeEvidence evidence={evidence} />
               <StrategicRecs ag={result.aggressive_feedback} />
-              <DetailedReview llm={llm} />
-              <ResumeDiff original={originalResumeText} draft={optimizedDraft} />
-              <OptimisedResume
-                opt={result.optimized_resume}
-                onCopy={copy}
-                onDownload={download}
-                copied={copied}
-                downloadingPdf={downloadingPdf}
-              />
             </>
           ) : (
             <EmptyState />

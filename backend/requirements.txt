@@ -9,6 +9,3 @@ pdfplumber
 python-docx
 spacy
 fpdf2
-google-generativeai
-ollama
-langchain-text-splitters

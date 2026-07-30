@@ -10,12 +10,6 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.0-flash
-      - key: GEMINI_EMBED_MODEL
-        value: models/text-embedding-004
       - key: CORS_ORIGINS
         sync: false
 
