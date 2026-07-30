@@ -25,11 +25,17 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title='Aura API', description='Next-Gen Candidate Optimization Engine')
 
 # CORS configuration from environment
-CORS_ORIGINS = os.getenv('CORS_ORIGINS', '*').split(',')
+# Note: allow_credentials=True is incompatible with wildcard '*' origins.
+# When CORS_ORIGINS='*', we allow all origins without credentials.
+# When specific origins are set, we enable credentials for security.
+_raw_cors = os.getenv('CORS_ORIGINS', '*')
+CORS_ORIGINS = [o.strip() for o in _raw_cors.split(',') if o.strip()]
+_allow_credentials = '*' not in CORS_ORIGINS
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
+    allow_credentials=_allow_credentials,
     allow_methods=['*'],
     allow_headers=['*'],
 )
